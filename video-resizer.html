@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Video Resizer — Multi Export</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0c0c10;
+  --surface:#14141a;
+  --surface2:#1c1c26;
+  --border:#2a2a38;
+  --accent:#e8ff47;
+  --accent2:#7c6aff;
+  --text:#f0f0f5;
+  --muted:#686878;
+  --success:#4ade80;
+  --error:#f87171;
+  --warning:#fbbf24;
+  --r:10px;
+  --font-head:'Syne',sans-serif;
+  --font-mono:'DM Mono',monospace;
+}
+html{font-family:var(--font-head);background:var(--bg);color:var(--text)}
+body{min-height:100vh;padding:0 0 80px}
+
+/* ── HERO ── */
+.hero{
+  text-align:center;
+  padding:52px 24px 36px;
+  background:linear-gradient(180deg,rgba(232,255,71,0.04) 0%,transparent 100%);
+  border-bottom:1px solid var(--border);
+  margin-bottom:32px;
+}
+.hero-eyebrow{
+  font-family:var(--font-mono);
+  font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:14px;
+}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:800;line-height:1.05;letter-spacing:-0.03em}
+.hero h1 span{color:var(--accent)}
+.hero-sub{font-size:0.88rem;color:var(--muted);margin-top:10px;max-width:460px;margin-left:auto;margin-right:auto;line-height:1.6}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.2);color:var(--success);font-size:0.7rem;font-weight:500;font-family:var(--font-mono);padding:4px 12px;border-radius:20px;margin-top:12px}
+
+.wrap{max-width:780px;margin:0 auto;padding:0 20px}
+
+/* ── CARDS ── */
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:26px;margin-bottom:16px;
+}
+.card-head{
+  font-size:0.65rem;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:20px;display:flex;align-items:center;gap:8px;
+  font-family:var(--font-mono);
+}
+.card-head::before{
+  content:'';display:block;width:6px;height:6px;border-radius:50%;
+  background:var(--accent);flex-shrink:0;
+}
+
+/* ── URL INPUT ── */
+.url-row{display:flex;gap:10px;flex-wrap:wrap}
+.url-input{
+  flex:1;min-width:220px;background:var(--surface2);border:1.5px solid var(--border);
+  border-radius:8px;padding:12px 16px;color:var(--text);
+  font-size:0.88rem;font-family:var(--font-mono);outline:none;
+  transition:border-color 0.2s;
+}
+.url-input::placeholder{color:var(--muted)}
+.url-input:focus{border-color:var(--accent2)}
+.btn-fetch{
+  background:var(--accent2);color:#fff;border:none;border-radius:8px;
+  padding:12px 20px;font-size:0.85rem;font-weight:700;font-family:var(--font-head);
+  cursor:pointer;transition:opacity 0.15s;white-space:nowrap;
+}
+.btn-fetch:hover{opacity:0.85}
+.url-notice{
+  font-size:0.75rem;color:var(--muted);margin-top:10px;line-height:1.6;
+  font-family:var(--font-mono);
+  padding:10px 14px;border-radius:6px;background:rgba(251,191,36,0.06);
+  border:1px solid rgba(251,191,36,0.15);
+}
+.url-notice strong{color:var(--warning)}
+
+/* ── DROP ZONE ── */
+#dropzone{
+  border:2px dashed var(--border);border-radius:var(--r);
+  padding:44px 24px;text-align:center;cursor:pointer;
+  transition:border-color 0.2s,background 0.2s;position:relative;
+  margin-top:14px;
+}
+#dropzone:hover,#dropzone.dragover{border-color:var(--accent);background:rgba(232,255,71,0.03)}
+#dropzone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-icon{font-size:2rem;margin-bottom:8px;display:block}
+.drop-text{font-size:0.95rem;font-weight:700}
+.drop-sub{font-size:0.78rem;color:var(--muted);margin-top:4px}
+
+/* ── DIVIDER ── */
+.or-row{display:flex;align-items:center;gap:12px;margin:18px 0}
+.or-row hr{flex:1;border:none;border-top:1px solid var(--border)}
+.or-row span{font-size:0.7rem;color:var(--muted);font-family:var(--font-mono);letter-spacing:0.1em}
+
+/* ── VIDEO PREVIEW ── */
+#preview-section{display:none}
+.vid-wrap{background:#000;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;max-height:280px}
+#preview-video{max-width:100%;max-height:280px;display:block}
+.meta-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.chip{background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:4px 12px;font-size:0.73rem;color:var(--muted);font-family:var(--font-mono)}
+.chip b{color:var(--text)}
+
+/* ── PRESETS ── */
+#settings-section{display:none}
+
+.presets-intro{font-size:0.8rem;color:var(--muted);margin-bottom:14px;font-family:var(--font-mono)}
+
+.presets-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+
+.pcard{
+  background:var(--surface2);border:1.5px solid var(--border);
+  border-radius:10px;padding:14px 12px;cursor:pointer;
+  transition:border-color 0.15s,background 0.15s;
+  display:flex;flex-direction:column;gap:8px;
+  position:relative;
+}
+.pcard:hover{border-color:var(--accent2)}
+.pcard.active{border-color:var(--accent);background:rgba(232,255,71,0.05)}
+.pcard.active .pcheck{opacity:1}
+
+.pcheck{
+  position:absolute;top:8px;right:8px;width:18px;height:18px;
+  background:var(--accent);border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:0.65rem;color:#000;font-weight:800;opacity:0;
+  transition:opacity 0.15s;
+}
+
+.ratio-vis{
+  display:flex;align-items:center;justify-content:center;
+  height:44px;
+}
+.ratio-rect{background:rgba(124,106,255,0.18);border:1.5px solid rgba(124,106,255,0.5);border-radius:3px}
+.pcard.active .ratio-rect{background:rgba(232,255,71,0.15);border-color:var(--accent)}
+
+.plabel{font-size:0.82rem;font-weight:700;text-align:center}
+.pdim{font-size:0.68rem;color:var(--muted);text-align:center;font-family:var(--font-mono)}
+.puse{font-size:0.6rem;color:var(--muted);text-align:center;opacity:0.7;line-height:1.4}
+.pselall{display:inline-flex;align-items:center;gap:6px;font-size:0.72rem;font-family:var(--font-mono);color:var(--accent2);cursor:pointer;margin-top:10px;background:none;border:none;padding:0}
+.pselall:hover{text-decoration:underline}
+
+/* ── OPTIONS ── */
+.opts-row{display:flex;gap:18px;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:1px solid var(--border)}
+.opt-group{display:flex;flex-direction:column;gap:8px}
+.opt-label{font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);font-family:var(--font-mono)}
+
+.toggle-row{display:flex;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;overflow:hidden}
+.tog{padding:8px 16px;font-size:0.8rem;font-weight:700;cursor:pointer;border:none;background:transparent;color:var(--muted);font-family:var(--font-head);transition:background 0.15s,color 0.15s}
+.tog.active{background:var(--accent2);color:#fff}
+
+.color-row{display:flex;align-items:center;gap:7px}
+.swatch{width:28px;height:28px;border-radius:6px;border:2px solid transparent;cursor:pointer;transition:border-color 0.15s}
+.swatch.active,.swatch:hover{border-color:var(--accent)}
+.swatch-picker{width:28px;height:28px;border-radius:6px;border:2px solid var(--border);overflow:hidden;position:relative;cursor:pointer}
+.swatch-picker input{position:absolute;inset:-4px;width:150%;height:150%;opacity:0;cursor:pointer}
+#picker-prev{width:100%;height:100%}
+
+select{background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:0.82rem;font-family:var(--font-head);outline:none;cursor:pointer}
+select:focus{border-color:var(--accent2)}
+
+/* ── PROCESS SECTION ── */
+#process-section{display:none}
+
+.queue-list{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.q-item{
+  background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  padding:12px 16px;display:flex;align-items:center;gap:12px;
+}
+.q-label{font-size:0.8rem;font-weight:700;min-width:72px;font-family:var(--font-mono)}
+.q-dim{font-size:0.72rem;color:var(--muted);font-family:var(--font-mono);min-width:90px}
+.q-bar-wrap{flex:1;height:5px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden}
+.q-bar{height:100%;border-radius:3px;width:0%;transition:width 0.3s linear}
+.q-bar.running{background:var(--accent)}
+.q-bar.done{background:var(--success)}
+.q-bar.fail{background:var(--error)}
+.q-status{font-size:0.7rem;font-family:var(--font-mono);min-width:56px;text-align:right}
+.q-dl{background:none;border:1px solid var(--success);color:var(--success);border-radius:6px;padding:4px 10px;font-size:0.72rem;font-weight:700;cursor:pointer;font-family:var(--font-head);transition:background 0.15s}
+.q-dl:hover{background:rgba(74,222,128,0.1)}
+.q-dl{display:none}
+
+.global-status{
+  padding:14px 16px;border-radius:10px;font-size:0.85rem;font-weight:500;
+  margin-bottom:14px;display:none;align-items:center;gap:10px;font-family:var(--font-mono);
+}
+.global-status.show{display:flex}
+.global-status.info{background:rgba(124,106,255,0.1);border:1px solid rgba(124,106,255,0.25);color:#c4b5fd}
+.global-status.ok{background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.25);color:var(--success)}
+.global-status.fail{background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.25);color:var(--error)}
+
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,0.1);border-top-color:currentColor;border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1;min-width:120px;padding:13px 18px;border-radius:9px;font-size:0.88rem;font-weight:700;cursor:pointer;border:none;font-family:var(--font-head);transition:opacity 0.15s,transform 0.1s}
+.btn:hover:not(:disabled){opacity:0.85;transform:translateY(-1px)}
+.btn:disabled{opacity:0.3;cursor:not-allowed}
+.btn-go{background:var(--accent);color:#000}
+.btn-sec{background:var(--surface2);border:1.5px solid var(--border);color:var(--text)}
+.btn-cancel{background:var(--surface2);border:1.5px solid var(--error);color:var(--error)}
+#cancel-btn,#dl-all-btn{display:none}
+
+.footnote{font-size:0.72rem;color:var(--muted);text-align:center;margin-top:12px;font-family:var(--font-mono);line-height:1.6}
+
+canvas,#work-video{display:none}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-eyebrow">Browser-based · No upload · No install</div>
+  <h1>Video <span>Resizer</span></h1>
+  <p class="hero-sub">Resize any video to multiple formats at once — runs 100% in your browser, audio preserved.</p>
+  <div class="pill">✓ Audio captured &nbsp;·&nbsp; ✓ WebM/MP4 output &nbsp;·&nbsp; ✓ Batch export</div>
+</div>
+
+<div class="wrap">
+
+<!-- Step 1 -->
+<div class="card">
+  <div class="card-head">Step 1 · Load your video</div>
+
+  <!-- URL input -->
+  <div class="url-row">
+    <input class="url-input" type="url" id="url-input" placeholder="Paste direct video URL (.mp4, .webm, .mov …)" autocomplete="off"/>
+    <button class="btn-fetch" onclick="loadFromUrl()">Load URL</button>
+  </div>
+  <div class="url-notice">
+    <strong>⚠ Instagram / TikTok note:</strong> Browsers block direct access to Instagram &amp; TikTok video streams due to CORS + auth walls — a client-only tool cannot bypass this. To use those videos: copy the raw CDN URL from a desktop tool like <strong>yt-dlp</strong> or browser DevTools network tab, then paste it above. Alternatively, download the file first and upload it below.
+  </div>
+
+  <div class="or-row"><hr/><span>— or —</span><hr/></div>
+
+  <div id="dropzone">
+    <input type="file" id="file-input" accept="video/*"/>
+    <span class="drop-icon">📁</span>
+    <div class="drop-text">Drop a video file here or click to browse</div>
+    <div class="drop-sub">MP4, MOV, AVI, WebM — any resolution</div>
+  </div>
+</div>
+
+<!-- Preview -->
+<div class="card" id="preview-section">
+  <div class="card-head">Source Video</div>
+  <div class="vid-wrap">
+    <video id="preview-video" controls muted playsinline></video>
+  </div>
+  <div class="meta-row" id="video-meta"></div>
+</div>
+
+<!-- Step 2 -->
+<div class="card" id="settings-section">
+  <div class="card-head">Step 2 · Select output sizes</div>
+  <div class="presets-intro">Select one or more sizes to export simultaneously.</div>
+  <div class="presets-grid" id="presets-grid"></div>
+  <button class="pselall" id="sel-all-btn" onclick="toggleSelectAll()">☐ Select all</button>
+
+  <div class="opts-row">
+    <div class="opt-group">
+      <div class="opt-label">Fill Mode</div>
+      <div class="toggle-row">
+        <button class="tog" data-mode="crop">✂ Crop</button>
+        <button class="tog active" data-mode="pad">⬜ Pad</button>
+      </div>
+    </div>
+    <div class="opt-group" id="bg-group">
+      <div class="opt-label">Pad Color</div>
+      <div class="color-row">
+        <div class="swatch active" data-hex="#000000" style="background:#000"></div>
+        <div class="swatch" data-hex="#ffffff" style="background:#fff"></div>
+        <div class="swatch" data-hex="#808080" style="background:#808080"></div>
+        <div class="swatch-picker">
+          <div id="picker-prev" style="background:#000"></div>
+          <input type="color" id="color-picker" value="#000000"/>
+        </div>
+      </div>
+    </div>
+    <div class="opt-group">
+      <div class="opt-label">Quality</div>
+      <select id="quality-select">
+        <option value="high">High</option>
+        <option value="medium" selected>Medium</option>
+        <option value="low">Low</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- Step 3 -->
+<div class="card" id="process-section">
+  <div class="card-head">Step 3 · Export</div>
+  <div id="queue-list" class="queue-list"></div>
+  <div class="global-status" id="global-status"></div>
+  <div class="btn-row">
+    <button class="btn btn-go"    id="process-btn" onclick="startProcessing()">⚡ Convert Selected</button>
+    <button class="btn btn-cancel" id="cancel-btn"   onclick="cancelAll()">✕ Cancel</button>
+    <button class="btn btn-sec"   id="dl-all-btn">⬇ Download All</button>
+    <button class="btn btn-sec"   id="reset-btn"     onclick="resetAll()">↺ Start Over</button>
+  </div>
+  <div class="footnote">Everything runs locally — your video never leaves your device.</div>
+</div>
+
+</div><!-- /wrap -->
+
+<canvas id="work-canvas"></canvas>
+<video id="work-video" playsinline></video>
+
+<script>
+// ── State ────────────────────────────────────────────────
+let srcFile = null, srcUrl = null;
+let srcW = 0, srcH = 0, srcDuration = 0;
+let fillMode = 'pad', bgHex = '#000000';
+let cancelFlag = false, isProcessing = false;
+let outputBlobs = {}; // key = preset index
+
+const PRESETS = [
+  { label:'660×346',  ratio:'1.91:1', w:660,  h:346,  uses:'Feed / Story ad',      bw:52,bh:27 },
+  { label:'660×371',  ratio:'16:9',   w:660,  h:371,  uses:'Landscape short',      bw:52,bh:29 },
+  { label:'720×1067', ratio:'~1:1.48',w:720,  h:1067, uses:'Portrait / Reels',     bw:28,bh:42 },
+  { label:'720×1280', ratio:'9:16',   w:720,  h:1280, uses:'Stories / TikTok',     bw:23,bh:42 },
+  { label:'1280×720', ratio:'16:9',   w:1280, h:720,  uses:'YouTube / Facebook',   bw:54,bh:30 },
+  { label:'1080×1080',ratio:'1:1',    w:1080, h:1080, uses:'Instagram Feed',        bw:38,bh:38 },
+  { label:'1080×1350',ratio:'4:5',    w:1080, h:1350, uses:'Instagram Portrait',   bw:30,bh:38 },
+  { label:'1920×1080',ratio:'16:9',   w:1920, h:1080, uses:'Full HD Landscape',    bw:54,bh:30 },
+];
+
+const QUALITY_BPS = { high:8_000_000, medium:4_000_000, low:1_500_000 };
+
+// ── DOM refs ─────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const dropzone      = $('dropzone');
+const fileInput     = $('file-input');
+const urlInput      = $('url-input');
+const previewSec    = $('preview-section');
+const previewVid    = $('preview-video');
+const videoMeta     = $('video-meta');
+const settingsSec   = $('settings-section');
+const processSec    = $('process-section');
+const presetsGrid   = $('presets-grid');
+const queueList     = $('queue-list');
+const globalStatus  = $('global-status');
+const processBtn    = $('process-btn');
+const cancelBtn     = $('cancel-btn');
+const dlAllBtn      = $('dl-all-btn');
+const qualSel       = $('quality-select');
+const bgGroupEl     = $('bg-group');
+const colorPicker   = $('color-picker');
+const pickerPrev    = $('picker-prev');
+const workCanvas    = $('work-canvas');
+const workVideo     = $('work-video');
+const ctx2d         = workCanvas.getContext('2d');
+
+// ── Build preset cards ───────────────────────────────────
+let selectedPresets = new Set();
+
+PRESETS.forEach((p, i) => {
+  const el = document.createElement('div');
+  el.className = 'pcard';
+  el.dataset.i = i;
+  el.innerHTML = `
+    <div class="pcheck">✓</div>
+    <div class="ratio-vis">
+      <div class="ratio-rect" style="width:${p.bw}px;height:${p.bh}px"></div>
+    </div>
+    <div class="plabel">${p.label}</div>
+    <div class="pdim">${p.ratio}</div>
+    <div class="puse">${p.uses}</div>`;
+  el.addEventListener('click', () => togglePreset(i));
+  presetsGrid.appendChild(el);
+});
+
+function togglePreset(i) {
+  const card = presetsGrid.children[i];
+  if (selectedPresets.has(i)) {
+    selectedPresets.delete(i);
+    card.classList.remove('active');
+  } else {
+    selectedPresets.add(i);
+    card.classList.add('active');
+  }
+  rebuildQueue();
+}
+
+function toggleSelectAll() {
+  const btn = $('sel-all-btn');
+  if (selectedPresets.size === PRESETS.length) {
+    selectedPresets.clear();
+    [...presetsGrid.children].forEach(c => c.classList.remove('active'));
+    btn.textContent = '☐ Select all';
+  } else {
+    PRESETS.forEach((_, i) => selectedPresets.add(i));
+    [...presetsGrid.children].forEach(c => c.classList.add('active'));
+    btn.textContent = '☑ Deselect all';
+  }
+  rebuildQueue();
+}
+
+function rebuildQueue() {
+  queueList.innerHTML = '';
+  outputBlobs = {};
+  dlAllBtn.style.display = 'none';
+  selectedPresets.forEach(i => {
+    const p = PRESETS[i];
+    const row = document.createElement('div');
+    row.className = 'q-item';
+    row.id = `qi-${i}`;
+    row.innerHTML = `
+      <div class="q-label">${p.label}</div>
+      <div class="q-dim">${p.w}×${p.h} · ${p.ratio}</div>
+      <div class="q-bar-wrap"><div class="q-bar" id="qbar-${i}"></div></div>
+      <div class="q-status" id="qst-${i}" style="color:var(--muted)">—</div>
+      <button class="q-dl" id="qdl-${i}" onclick="downloadOne(${i})">↓</button>`;
+    queueList.appendChild(row);
+  });
+}
+
+// ── Fill mode & color ────────────────────────────────────
+document.querySelectorAll('.tog').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tog').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    fillMode = btn.dataset.mode;
+    bgGroupEl.style.opacity = fillMode === 'pad' ? '1' : '0.4';
+    bgGroupEl.style.pointerEvents = fillMode === 'pad' ? '' : 'none';
+  });
+});
+
+document.querySelectorAll('.swatch').forEach(sw => {
+  sw.addEventListener('click', () => {
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+    sw.classList.add('active');
+    bgHex = sw.dataset.hex;
+    colorPicker.value = bgHex;
+    pickerPrev.style.background = bgHex;
+  });
+});
+colorPicker.addEventListener('input', () => {
+  bgHex = colorPicker.value;
+  pickerPrev.style.background = bgHex;
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+});
+
+// ── File load ────────────────────────────────────────────
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault(); dropzone.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); });
+
+function loadFile(file) {
+  srcFile = file; srcUrl = null;
+  const url = URL.createObjectURL(file);
+  loadVideoSrc(url, file.name, (file.size / 1024 / 1024).toFixed(1) + ' MB');
+}
+
+function loadFromUrl() {
+  const val = urlInput.value.trim();
+  if (!val) return;
+  srcUrl = val; srcFile = null;
+  const name = val.split('/').pop().split('?')[0] || 'video';
+  loadVideoSrc(val, name, 'URL');
+}
+
+function loadVideoSrc(src, name, sizeStr) {
+  previewVid.src = src;
+  previewVid.onloadedmetadata = () => {
+    srcW = previewVid.videoWidth;
+    srcH = previewVid.videoHeight;
+    srcDuration = previewVid.duration;
+    const m = Math.floor(srcDuration/60), s = String(Math.floor(srcDuration%60)).padStart(2,'0');
+    videoMeta.innerHTML = `
+      <div class="chip"><b>${srcW}×${srcH}</b> resolution</div>
+      <div class="chip"><b>${m}:${s}</b> duration</div>
+      <div class="chip"><b>${sizeStr}</b></div>
+      <div class="chip"><b>${name}</b></div>`;
+    previewSec.style.display  = 'block';
+    settingsSec.style.display = 'block';
+    processSec.style.display  = 'block';
+    rebuildQueue();
+  };
+  previewVid.onerror = () => alert('Could not load video. If it is from Instagram/TikTok, see the note above about CORS restrictions.');
+}
+
+// ── Draw frame ───────────────────────────────────────────
+function drawFrame(vid, tw, th, mode, hex) {
+  const vw = vid.videoWidth  || srcW;
+  const vh = vid.videoHeight || srcH;
+  if (mode === 'pad') {
+    ctx2d.fillStyle = hex;
+    ctx2d.fillRect(0, 0, tw, th);
+    const sc = Math.min(tw/vw, th/vh);
+    const dw = vw*sc, dh = vh*sc;
+    ctx2d.drawImage(vid, (tw-dw)/2, (th-dh)/2, dw, dh);
+  } else {
+    const sc = Math.max(tw/vw, th/vh);
+    const dw = vw*sc, dh = vh*sc;
+    ctx2d.drawImage(vid, (tw-dw)/2, (th-dh)/2, dw, dh);
+  }
+}
+
+// ── Single-preset conversion ─────────────────────────────
+async function convertPreset(presetIdx) {
+  const p = PRESETS[presetIdx];
+  const bps = QUALITY_BPS[qualSel.value];
+  const w = p.w % 2 === 0 ? p.w : p.w+1;
+  const h = p.h % 2 === 0 ? p.h : p.h+1;
+
+  setQStatus(presetIdx, '…', 'var(--muted)', 0);
+
+  workCanvas.width  = w;
+  workCanvas.height = h;
+
+  // Fresh src each conversion
+  const srcObjectUrl = srcFile ? URL.createObjectURL(srcFile) : srcUrl;
+  workVideo.src     = srcObjectUrl;
+  workVideo.muted   = false;
+  workVideo.volume  = 0;
+
+  await new Promise((res, rej) => {
+    workVideo.onloadedmetadata = res;
+    workVideo.onerror = rej;
+  });
+
+  // Warm up to expose audio tracks
+  workVideo.currentTime = 0;
+  await workVideo.play();
+
+  const cap = workVideo.captureStream || workVideo.mozCaptureStream;
+  const liveStream   = cap ? cap.call(workVideo) : null;
+  const audioTracks  = liveStream ? liveStream.getAudioTracks() : [];
+
+  workVideo.pause();
+  await new Promise(res => { workVideo.onseeked = res; workVideo.currentTime = 0; });
+
+  const canvasStream = workCanvas.captureStream(30);
+  const combined     = new MediaStream([
+    ...canvasStream.getVideoTracks(),
+    ...audioTracks,
+  ]);
+
+  // Prefer mp4, fall back to webm
+  const mimeTypes = [
+    'video/mp4;codecs=avc1,mp4a.40.2',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+  ];
+  const mimeType = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+
+  const chunks = [];
+  const rec = new MediaRecorder(combined, { mimeType, videoBitsPerSecond: bps });
+  rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+  const recDone = new Promise((res, rej) => {
+    rec.onstop  = () => res(new Blob(chunks, { type: mimeType }));
+    rec.onerror = rej;
+  });
+
+  rec.start(200);
+  await workVideo.play();
+
+  let rafId;
+  await new Promise(resolve => {
+    const loop = () => {
+      if (cancelFlag) {
+        workVideo.pause(); rec.stop();
+        resolve(); return;
+      }
+      drawFrame(workVideo, w, h, fillMode, bgHex);
+      const pct = workVideo.duration ? Math.min(100, Math.round((workVideo.currentTime/workVideo.duration)*100)) : 0;
+      setQStatus(presetIdx, pct+'%', 'var(--accent)', pct);
+      if (!workVideo.ended && !workVideo.paused) {
+        rafId = requestAnimationFrame(loop);
+      } else {
+        drawFrame(workVideo, w, h, fillMode, bgHex);
+        setTimeout(() => { if (rec.state !== 'inactive') rec.stop(); resolve(); }, 300);
+      }
+    };
+    workVideo.onended = () => {
+      cancelAnimationFrame(rafId);
+      drawFrame(workVideo, w, h, fillMode, bgHex);
+      setTimeout(() => { if (rec.state !== 'inactive') rec.stop(); resolve(); }, 300);
+    };
+    rafId = requestAnimationFrame(loop);
+  });
+
+  const blob = await recDone;
+  if (liveStream) liveStream.getTracks().forEach(t => t.stop());
+  workVideo.pause();
+  workVideo.src = '';
+  if (srcFile) URL.revokeObjectURL(srcObjectUrl);
+
+  return blob;
+}
+
+function setQStatus(i, text, color, pct) {
+  const st  = $(`qst-${i}`);
+  const bar = $(`qbar-${i}`);
+  if (st) { st.textContent = text; st.style.color = color; }
+  if (bar) { bar.style.width = pct + '%'; }
+}
+
+// ── Main processing loop ─────────────────────────────────
+async function startProcessing() {
+  if (!srcFile && !srcUrl) return;
+  if (selectedPresets.size === 0) { alert('Please select at least one output size.'); return; }
+
+  cancelFlag   = false;
+  isProcessing = true;
+  outputBlobs  = {};
+  processBtn.disabled    = true;
+  cancelBtn.style.display = 'block';
+  dlAllBtn.style.display  = 'none';
+
+  setGlobal('info', `Converting ${selectedPresets.size} size(s)…`);
+
+  // Reset all bars
+  selectedPresets.forEach(i => {
+    const bar = $(`qbar-${i}`);
+    if (bar) { bar.className = 'q-bar running'; bar.style.width = '0%'; }
+    const dl = $(`qdl-${i}`);
+    if (dl) dl.style.display = 'none';
+  });
+
+  let failed = 0;
+  for (const i of selectedPresets) {
+    if (cancelFlag) break;
+    try {
+      const bar = $(`qbar-${i}`);
+      if (bar) bar.className = 'q-bar running';
+
+      const blob = await convertPreset(i);
+
+      if (cancelFlag) break;
+
+      outputBlobs[i] = blob;
+      const mb = (blob.size/1024/1024).toFixed(1);
+      setQStatus(i, mb+' MB', 'var(--success)', 100);
+      const bar2 = $(`qbar-${i}`);
+      if (bar2) bar2.className = 'q-bar done';
+      const dl = $(`qdl-${i}`);
+      if (dl) dl.style.display = 'block';
+    } catch(err) {
+      console.error('Preset', i, err);
+      setQStatus(i, 'Error', 'var(--error)', 100);
+      const bar = $(`qbar-${i}`);
+      if (bar) bar.className = 'q-bar fail';
+      failed++;
+    }
+  }
+
+  isProcessing = false;
+  processBtn.disabled     = false;
+  cancelBtn.style.display = 'none';
+
+  if (cancelFlag) {
+    setGlobal('info', 'Cancelled.');
+  } else if (failed > 0) {
+    setGlobal('fail', `Done with ${failed} error(s). Completed files are ready to download.`);
+  } else {
+    const total = Object.keys(outputBlobs).length;
+    setGlobal('ok', `✓ ${total} file(s) ready — click ↓ to download each, or Download All.`);
+    if (total > 1) dlAllBtn.style.display = 'block';
+  }
+}
+
+function cancelAll() {
+  cancelFlag = true;
+}
+
+// ── Downloads ─────────────────────────────────────────────
+function getExt(blob) {
+  return blob.type.includes('mp4') ? 'mp4' : 'webm';
+}
+
+function downloadOne(i) {
+  const blob = outputBlobs[i];
+  if (!blob) return;
+  const p    = PRESETS[i];
+  const base = srcFile ? srcFile.name.replace(/\.[^.]+$/,'') : 'video';
+  const tag  = p.label.replace(/[×:]/g,'x');
+  const ext  = getExt(blob);
+  triggerDownload(blob, `${base}_${tag}.${ext}`);
+}
+
+dlAllBtn.addEventListener('click', () => {
+  Object.keys(outputBlobs).forEach((i, idx) => {
+    setTimeout(() => downloadOne(Number(i)), idx * 400);
+  });
+});
+
+function triggerDownload(blob, name) {
+  const a  = document.createElement('a');
+  a.href   = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 6000);
+}
+
+// ── Global status ────────────────────────────────────────
+function setGlobal(type, msg) {
+  globalStatus.className = `global-status ${type} show`;
+  globalStatus.innerHTML = (type === 'info' ? '<div class="spin"></div>' : '') + `<span>${msg}</span>`;
+}
+
+// ── Reset ────────────────────────────────────────────────
+function resetAll() {
+  if (isProcessing) { cancelFlag = true; workVideo.pause(); }
+  srcFile = null; srcUrl = null;
+  isProcessing = false; cancelFlag = false;
+  outputBlobs  = {};
+  selectedPresets.clear();
+  [...presetsGrid.children].forEach(c => c.classList.remove('active'));
+  previewSec.style.display  = 'none';
+  settingsSec.style.display = 'none';
+  processSec.style.display  = 'none';
+  previewVid.src = '';
+  fileInput.value = '';
+  urlInput.value = '';
+  queueList.innerHTML = '';
+  globalStatus.className = 'global-status';
+  processBtn.disabled     = false;
+  cancelBtn.style.display = 'none';
+  dlAllBtn.style.display  = 'none';
+}
+</script>
+</body>
+</html>
